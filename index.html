@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Believe — Module de révision entretien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f12;
+    --bg-alt: #14171c;
+    --bg-card: #1a1e25;
+    --border: #2a2f38;
+    --border-strong: #3d4350;
+    --text: #e8e6e1;
+    --text-dim: #9aa0aa;
+    --text-muted: #6b7280;
+    --accent: #d4a574;
+    --accent-hover: #e5b886;
+    --accent-soft: rgba(212, 165, 116, 0.12);
+    --success: #7fb069;
+    --warn: #d4a574;
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'IBM Plex Sans', -apple-system, sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(212, 165, 116, 0.06), transparent 50%),
+      radial-gradient(circle at 80% 100%, rgba(212, 165, 116, 0.03), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 32px 80px; position: relative; z-index: 1; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 32px; margin-bottom: 40px; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 300;
+  }
+  .subtitle {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 300;
+    color: var(--text-dim);
+    font-size: 1.05rem;
+  }
+  .kpi-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+  .kpi { background: var(--bg-alt); padding: 20px 18px; }
+  .kpi-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-value { font-family: var(--serif); font-size: 1.6rem; font-weight: 500; color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 36px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    background: none; border: none; color: var(--text-muted);
+    font-family: var(--sans); font-size: 13px; font-weight: 500;
+    padding: 14px 20px; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s ease; white-space: nowrap; letter-spacing: 0.01em;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+  .category-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    background: transparent; border: 1px solid var(--border-strong);
+    color: var(--text-dim); font-family: var(--sans); font-size: 12px;
+    padding: 6px 14px; border-radius: 100px; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .pill:hover { color: var(--text); border-color: var(--text-muted); }
+  .pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .progress { font-family: var(--mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.1em; }
+  .flashcard {
+    background: var(--bg-card); border: 1px solid var(--border);
+    min-height: 340px; padding: 48px 56px; cursor: pointer;
+    position: relative; display: flex; flex-direction: column;
+    justify-content: center; transition: border-color 0.2s ease;
+  }
+  .flashcard:hover { border-color: var(--border-strong); }
+  .flashcard::after {
+    content: 'Cliquer pour révéler';
+    position: absolute; bottom: 16px; right: 24px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.15em;
+    color: var(--text-muted); text-transform: uppercase;
+  }
+  .flashcard.revealed::after { content: 'Cliquer pour la suivante'; color: var(--accent); }
+  .card-cat { font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; }
+  .card-front { font-family: var(--serif); font-size: 1.7rem; font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; }
+  .card-back { font-size: 1rem; line-height: 1.7; color: var(--text); border-top: 1px solid var(--border); margin-top: 20px; padding-top: 20px; display: none; }
+  .flashcard.revealed .card-back { display: block; animation: fadeIn 0.3s ease; }
+  .card-back strong { color: var(--accent); font-weight: 600; }
+  .nav-buttons { display: flex; justify-content: space-between; margin-top: 24px; gap: 12px; }
+  .btn {
+    background: transparent; border: 1px solid var(--border-strong);
+    color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 500;
+    padding: 12px 24px; cursor: pointer; transition: all 0.2s ease; letter-spacing: 0.02em;
+  }
+  .btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .btn-primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); color: var(--bg); }
+  .timeline { position: relative; padding-left: 32px; }
+  .timeline::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 1px; background: var(--border); }
+  .tl-item { position: relative; padding-bottom: 32px; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -28px; top: 8px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--accent);
+  }
+  .tl-item.major::before { background: var(--accent); }
+  .tl-year { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; color: var(--accent); margin-bottom: 4px; }
+  .tl-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; margin-bottom: 4px; line-height: 1.3; }
+  .tl-desc { color: var(--text-dim); font-size: 0.92rem; line-height: 1.6; }
+  .quiz-card { background: var(--bg-card); border: 1px solid var(--border); padding: 36px 40px; margin-bottom: 16px; }
+  .quiz-q { font-family: var(--serif); font-size: 1.25rem; font-weight: 400; line-height: 1.4; margin-bottom: 20px; }
+  .quiz-num { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 0.15em; margin-bottom: 12px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text); text-align: left; padding: 14px 18px;
+    font-family: var(--sans); font-size: 14px; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--text-muted); }
+  .quiz-opt.correct { background: rgba(127, 176, 105, 0.12); border-color: var(--success); color: var(--success); }
+  .quiz-opt.wrong { background: rgba(220, 80, 80, 0.1); border-color: #c46060; color: #c46060; }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-explain {
+    margin-top: 16px; padding: 14px 18px; background: var(--bg-alt);
+    border-left: 2px solid var(--accent); font-size: 13px; line-height: 1.6;
+    color: var(--text-dim); display: none;
+  }
+  .quiz-explain.show { display: block; animation: fadeIn 0.3s ease; }
+  .quiz-score { text-align: center; padding: 40px; background: var(--bg-card); border: 1px solid var(--border); }
+  .quiz-score-num { font-family: var(--serif); font-size: 4rem; color: var(--accent); font-weight: 500; }
+  .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+  .ref-card { background: var(--bg-card); border: 1px solid var(--border); padding: 28px 28px 32px; }
+  .ref-card h3 {
+    font-family: var(--serif); font-weight: 500; font-size: 1.15rem;
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    color: var(--accent);
+  }
+  .ref-card dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 13px; }
+  .ref-card dt { color: var(--text-dim); }
+  .ref-card dd { font-family: var(--mono); color: var(--text); text-align: right; }
+  .ref-card ul { list-style: none; }
+  .ref-card li { padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; line-height: 1.5; }
+  .ref-card li:last-child { border-bottom: none; }
+  .ref-card li strong { color: var(--accent); font-weight: 600; }
+  /* FOUNDER CARDS */
+  .founder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin-bottom: 32px; }
+  .founder {
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 32px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .founder::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+  }
+  .founder-name { font-family: var(--serif); font-size: 1.4rem; font-weight: 500; margin-bottom: 6px; }
+  .founder-role {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 20px;
+  }
+  .founder-detail { font-size: 13.5px; line-height: 1.7; color: var(--text-dim); margin-bottom: 14px; }
+  .founder-detail strong { color: var(--text); font-weight: 500; }
+  .founder-tag {
+    display: inline-block; font-family: var(--mono); font-size: 10px;
+    color: var(--text-muted); letter-spacing: 0.1em;
+    border: 1px solid var(--border-strong); padding: 3px 8px;
+    margin-right: 6px; margin-top: 4px;
+  }
+  .exec-section { margin-top: 36px; }
+  .exec-section h2 {
+    font-family: var(--serif); font-weight: 400; font-size: 1.4rem;
+    margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .exec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .exec {
+    background: var(--bg-alt); border: 1px solid var(--border);
+    padding: 18px 20px; font-size: 13px;
+  }
+  .exec-name { font-family: var(--serif); font-size: 1.05rem; font-weight: 500; color: var(--text); }
+  .exec-role { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--accent); margin: 4px 0 8px; text-transform: uppercase; }
+  .exec-bg { color: var(--text-dim); font-size: 12.5px; line-height: 1.55; }
+  /* NEWS */
+  .news-intro {
+    background: var(--bg-alt); border-left: 2px solid var(--accent);
+    padding: 14px 20px; margin-bottom: 28px; font-size: 13px;
+    color: var(--text-dim); line-height: 1.6;
+  }
+  .news-list { display: flex; flex-direction: column; gap: 0; }
+  .news-item {
+    background: var(--bg-card); border: 1px solid var(--border);
+    padding: 22px 28px; margin-bottom: 12px;
+    display: grid; grid-template-columns: 110px 1fr; gap: 24px;
+    align-items: start;
+  }
+  .news-date {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+    color: var(--accent); text-transform: uppercase; padding-top: 4px;
+  }
+  .news-content h3 {
+    font-family: var(--serif); font-size: 1.1rem; font-weight: 500;
+    margin-bottom: 6px; line-height: 1.3;
+  }
+  .news-content p { font-size: 13px; color: var(--text-dim); line-height: 1.65; }
+  .news-tag {
+    display: inline-block; font-family: var(--mono); font-size: 9px;
+    background: var(--accent-soft); color: var(--accent);
+    padding: 2px 8px; letter-spacing: 0.1em; margin-bottom: 8px;
+  }
+  .news-tag.legal { background: rgba(196, 96, 96, 0.12); color: #c46060; }
+  .news-tag.exec { background: rgba(127, 176, 105, 0.12); color: var(--success); }
+  .news-tag.deal { background: var(--accent-soft); color: var(--accent); }
+  .news-tag.product { background: rgba(150, 130, 200, 0.12); color: #a890d4; }
+  footer {
+    margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border);
+    text-align: center; color: var(--text-muted); font-size: 12px;
+    font-family: var(--mono); letter-spacing: 0.1em;
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 32px 20px 60px; }
+    .flashcard { padding: 32px 24px; min-height: 280px; }
+    .card-front { font-size: 1.3rem; }
+    .quiz-card { padding: 24px 20px; }
+    .news-item { grid-template-columns: 1fr; gap: 8px; }
+    .news-date { padding-top: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Module de révision · Entretien Senior M&A Manager</div>
+  <h1>Believe <em>— briefing pour candidat</em></h1>
+  <p class="subtitle">Tout ce qu'il faut maîtriser sur le dossier avant l'entretien.</p>
+</header>
+
+<div class="kpi-bar">
+  <div class="kpi"><div class="kpi-label">CA 2024</div><div class="kpi-value">€988,8m</div><div class="kpi-sub">+12,3% YoY</div></div>
+  <div class="kpi"><div class="kpi-label">DMS 2024</div><div class="kpi-value">€1 311,7m</div><div class="kpi-sub">+8,3% YoY</div></div>
+  <div class="kpi"><div class="kpi-label">EBITDA aj.</div><div class="kpi-value">€67,1m</div><div class="kpi-sub">marge 6,8%</div></div>
+  <div class="kpi"><div class="kpi-label">Cash net</div><div class="kpi-value">€139,8m</div><div class="kpi-sub">déc. 2024</div></div>
+  <div class="kpi"><div class="kpi-label">M&A cash-out</div><div class="kpi-value">€91m</div><div class="kpi-sub">en 2024</div></div>
+  <div class="kpi"><div class="kpi-label">OPR finale</div><div class="kpi-value">€17,20</div><div class="kpi-sub">juin 2025</div></div>
+  <div class="kpi"><div class="kpi-label">Effectif</div><div class="kpi-value">~2 000</div><div class="kpi-sub">50+ pays</div></div>
+  <div class="kpi"><div class="kpi-label">Streams 2024</div><div class="kpi-value">800 Md+</div><div class="kpi-sub">global</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="cards">Flashcards</button>
+  <button class="tab" data-tab="timeline">Timeline</button>
+  <button class="tab" data-tab="founders">Fondateurs</button>
+  <button class="tab" data-tab="ref">Fiche-mémo</button>
+  <button class="tab" data-tab="news">Actualités</button>
+  <button class="tab" data-tab="quiz">Quiz</button>
+</div>
+
+<!-- FLASHCARDS -->
+<div class="panel active" id="cards">
+  <div class="card-controls">
+    <div class="category-pills" id="categoryPills">
+      <button class="pill active" data-cat="all">Toutes</button>
+      <button class="pill" data-cat="biz">Activité</button>
+      <button class="pill" data-cat="hist">Histoire</button>
+      <button class="pill" data-cat="actio">Actionnariat</button>
+      <button class="pill" data-cat="ma">M&A</button>
+      <button class="pill" data-cat="strat">Stratégie</button>
+      <button class="pill" data-cat="team">Équipe</button>
+      <button class="pill" data-cat="news">Actualités</button>
+    </div>
+    <div class="progress" id="progress">— / —</div>
+  </div>
+  <div class="flashcard" id="flashcard">
+    <div class="card-cat" id="cardCat"></div>
+    <div class="card-front" id="cardFront"></div>
+    <div class="card-back" id="cardBack"></div>
+  </div>
+  <div class="nav-buttons">
+    <button class="btn" id="prevBtn">← Précédente</button>
+    <button class="btn btn-primary" id="shuffleBtn">Mélanger</button>
+    <button class="btn" id="nextBtn">Suivante →</button>
+  </div>
+</div>
+
+<!-- TIMELINE -->
+<div class="panel" id="timeline">
+  <div class="timeline">
+    <div class="tl-item major"><div class="tl-year">2005</div><div class="tl-title">Fondation</div><div class="tl-desc">Création par Denis Ladegaillerie, Arnaud Chiaramonti et Nicolas Laclias à Paris.</div></div>
+    <div class="tl-item"><div class="tl-year">2008</div><div class="tl-title">Première levée + signature MC Solaar</div><div class="tl-desc">Premier tour de financement (Ventech, XAnge). Signature de MC Solaar pour la distribution de son catalogue.</div></div>
+    <div class="tl-item"><div class="tl-year">2014</div><div class="tl-title">TCV entre au capital</div><div class="tl-desc">Technology Crossover Ventures devient actionnaire de référence (~$60m de growth capital cumulé avec Ventech et XAnge).</div></div>
+    <div class="tl-item major"><div class="tl-year">2015</div><div class="tl-title">Acquisition de TuneCore</div><div class="tl-desc">Entrée massive sur le marché US. Création du segment Automated Solutions (DIY). Prix non officiellement divulgué (estimé à environ $40m selon la presse).</div></div>
+    <div class="tl-item"><div class="tl-year">2016</div><div class="tl-title">Naïve Records — €10m</div><div class="tl-desc">Premier deal label en France.</div></div>
+    <div class="tl-item"><div class="tl-year">2018</div><div class="tl-title">Année métal & catalogue allemand</div><div class="tl-desc">Nuclear Blast (majoritaire), Groove Attack ; participations Lili Louise (49%) et Tôt ou Tard (49%, auprès de Wagram).</div></div>
+    <div class="tl-item"><div class="tl-year">2019</div><div class="tl-title">Push Inde</div><div class="tl-desc">Entco India (Believe Entertainment), Venus Music (rebrandée Ishtar), Entco Music, Canvas Talent ; 6&7 SAS (49%).</div></div>
+    <div class="tl-item"><div class="tl-year">2020</div><div class="tl-title">DMC Turquie & Ircam Amplify</div><div class="tl-desc">Doğan Music Company (60%, €18,8m) ; Ircam Amplify ; SoundsGood ; lancement Blood Blast avec Nuclear Blast.</div></div>
+    <div class="tl-item"><div class="tl-year">2021</div><div class="tl-title">Play Two (25%) & Think Music</div><div class="tl-desc">Participation dans Play Two (filiale TF1) ; acquisition Think Music (Inde du Sud, BO de films) ; participations Viva Music (Philippines).</div></div>
+    <div class="tl-item major"><div class="tl-year">10 juin 2021</div><div class="tl-title">IPO Euronext Paris</div><div class="tl-desc">Introduction à €19,50/action, €300m levés, valorisation initiale ~€1,9 Md. Le titre s'effondre dès le premier jour à €16,50.</div></div>
+    <div class="tl-item major"><div class="tl-year">Mars 2023</div><div class="tl-title">Sentric — $51m</div><div class="tl-desc">Premier pivot dans l'édition musicale digitale. Plateforme tech UK rachetée à Utopia Music.</div></div>
+    <div class="tl-item"><div class="tl-year">Déc. 2023</div><div class="tl-title">White Hill Music</div><div class="tl-desc">Acquisition catalogue Punjabi (Inde du Nord).</div></div>
+    <div class="tl-item major"><div class="tl-year">11 févr. 2024</div><div class="tl-title">OPA du consortium Ladegaillerie + EQT + TCV</div><div class="tl-desc">Offre à €15/action, valorisation ~€1,5 Md, prime de 21% sur dernier cours et 43,8% sur 30 jours.</div></div>
+    <div class="tl-item"><div class="tl-year">Mars 2024</div><div class="tl-title">Warner Music sur les rangs à €17</div><div class="tl-desc">WMG accède à la data room — valorisation à ~€1,65 Md. Bataille juridique sur le statut de l'offre.</div></div>
+    <div class="tl-item"><div class="tl-year">Avril 2024</div><div class="tl-title">Warner se retire</div><div class="tl-desc">Voie libre pour le consortium.</div></div>
+    <div class="tl-item major"><div class="tl-year">21 juin 2024</div><div class="tl-title">OPA simplifiée finalisée</div><div class="tl-desc">Le consortium détient 96,02% du capital et 94,87% des droits de vote.</div></div>
+    <div class="tl-item"><div class="tl-year">Juill. 2024</div><div class="tl-title">Global Records (25%)</div><div class="tl-desc">Partenariat stratégique sur la dance music CEE (Roumanie).</div></div>
+    <div class="tl-item"><div class="tl-year">Août 2024</div><div class="tl-title">DMC Turquie à 100%</div><div class="tl-desc">Rachat des minoritaires 4 ans après l'entrée au capital.</div></div>
+    <div class="tl-item"><div class="tl-year">Nov. 2024</div><div class="tl-title">UMG attaque Believe en justice ($500m)</div><div class="tl-desc">Universal Music, ABKCO et Concord déposent plainte pour « industrial-scale copyright infringement » contre Believe et TuneCore.</div></div>
+    <div class="tl-item"><div class="tl-year">Avril 2025</div><div class="tl-title">OPR à €15,30</div><div class="tl-desc">Upbeat BidCo détient 96,65% du capital, dépose une OPR. Comité ad hoc avec 3 indépendantes.</div></div>
+    <div class="tl-item major"><div class="tl-year">4 juin 2025</div><div class="tl-title">OPR relevée à €17,20</div><div class="tl-desc">Le consortium remonte le prix de €15,30 à €17,20 pour faire passer l'opération. Expert indépendant Finexsi : avis d'équité.</div></div>
+    <div class="tl-item major"><div class="tl-year">Juill. 2025</div><div class="tl-title">Sortie effective de la cote</div><div class="tl-desc">Squeeze-out finalisé. Consortium à 98,67% capital / 97,40% droits de vote post-opération.</div></div>
+    <div class="tl-item"><div class="tl-year">Oct. 2025</div><div class="tl-title">Believe Japan structurée</div><div class="tl-desc">Kazunari Imai nommé Chairman de Believe Japan. Partenariat Spotify AI Music Tools annoncé.</div></div>
+    <div class="tl-item"><div class="tl-year">Déc. 2025</div><div class="tl-title">ampd Method + nouvelle CMO</div><div class="tl-desc">Acquisition de la plateforme deep-data marketing fondée par Darya Pourshasb (ex-Spotify), qui devient CMO.</div></div>
+    <div class="tl-item"><div class="tl-year">Janv. 2026</div><div class="tl-title">Réorganisation top management</div><div class="tl-desc">Andreea Gleeson quitte la direction de TuneCore (Strategic Advisor à Believe) ; Bruno Crolot quitte le poste de President LAS. JV Tenace Records avec Tileyard Music (UK).</div></div>
+    <div class="tl-item"><div class="tl-year">Avril 2026</div><div class="tl-title">Settlement UMG</div><div class="tl-desc">Le procès UMG / Believe se termine par un accord transactionnel confidentiel. Dismissal With Prejudice.</div></div>
+    <div class="tl-item major"><div class="tl-year">Mai 2026</div><div class="tl-title">Lancement LAS aux US</div><div class="tl-desc">Believe lance officiellement son business Label & Artist Solutions aux États-Unis. Thomas Maxwell (ex-IDOL US) nommé VP US LAS.</div></div>
+  </div>
+</div>
+
+<!-- FOUNDERS -->
+<div class="panel" id="founders">
+  <p class="news-intro">Trois profils complémentaires : un opérationnel passé par Vivendi (Ladegaillerie), un marketing musique (Chiaramonti) et un fan / A&R (Laclias). Aujourd'hui, seul Ladegaillerie est encore opérationnel chez Believe.</p>
+
+  <div class="founder-grid">
+    <div class="founder">
+      <div class="founder-name">Denis Ladegaillerie</div>
+      <div class="founder-role">Fondateur · Président-Directeur Général</div>
+      <div class="founder-detail"><strong>Parcours :</strong> Avocat d'affaires à New York chez Shearman & Sterling (1998-2000) après avoir passé le NY Bar en 1997. Rejoint Vivendi à Paris en 2000 comme business analyst, puis devient Directeur Stratégique et Financier des activités numériques de Vivendi Universal à New York jusqu'en 2004 (eMusic, MP3.com, Moviso, Rollingstone.com).</div>
+      <div class="founder-detail"><strong>Believe :</strong> Fonde l'entreprise en 2005 avec une thèse simple : ouvrir le goulot de la distribution musicale dominé par les majors, propulser en ligne les artistes en devenir.</div>
+      <div class="founder-detail"><strong>Aujourd'hui :</strong> CEO et actionnaire d'Upbeat BidCo (~11% du capital final post-buyout). Détient ~12% du capital de Believe avant le rachat de 2024.</div>
+      <span class="founder-tag">CEO actuel</span>
+      <span class="founder-tag">~54 ans (2023)</span>
+    </div>
+
+    <div class="founder">
+      <div class="founder-name">Arnaud Chiaramonti</div>
+      <div class="founder-role">Co-fondateur · Sorti de l'opérationnel</div>
+      <div class="founder-detail"><strong>Parcours :</strong> Ancien directeur marketing chez Sony Music France. Apporte au projet l'expertise marketing musique et la connaissance des labels.</div>
+      <div class="founder-detail"><strong>Believe :</strong> Co-fondateur en 2005 aux côtés de Ladegaillerie et Laclias.</div>
+      <div class="founder-detail"><strong>Aujourd'hui :</strong> Indépendant (« À son compte » sur LinkedIn). N'est plus opérationnel chez Believe. Marié à Catherine Barba, entrepreneure web reconnue.</div>
+      <span class="founder-tag">Sorti de l'opérationnel</span>
+      <span class="founder-tag">Ex-Sony Music FR</span>
+    </div>
+
+    <div class="founder">
+      <div class="founder-name">Nicolas Laclias</div>
+      <div class="founder-role">Co-fondateur · A&R Believe Digital</div>
+      <div class="founder-detail"><strong>Parcours :</strong> Diplômé en droit (Université Nice). Avant Believe : agent immobilier et passionné de musique.</div>
+      <div class="founder-detail"><strong>Believe :</strong> Co-fondateur en 2005. Apporte le réseau artistique et la sensibilité A&R.</div>
+      <div class="founder-detail"><strong>Aujourd'hui :</strong> Toujours associé à Believe Digital en tant que co-fondateur et A&R. Profil discret.</div>
+      <span class="founder-tag">A&R</span>
+      <span class="founder-tag">Profil discret</span>
+    </div>
+  </div>
+
+  <div class="exec-section">
+    <h2>Autres dirigeants à connaître</h2>
+    <div class="exec-grid">
+      <div class="exec">
+        <div class="exec-name">Xavier Dumont</div>
+        <div class="exec-role">DG adjoint Finance & Stratégie</div>
+        <div class="exec-bg">Diplômé d'HEC (1992). Ex-Groupe Fnac, Oxybul, Pixmania. Chez Believe depuis 2016. Bras droit financier de Ladegaillerie — interlocuteur naturel de l'équipe M&A.</div>
+      </div>
+      <div class="exec">
+        <div class="exec-name">Romain Vivien</div>
+        <div class="exec-role">Global Head of Music · Pdt Europe</div>
+        <div class="exec-bg">30+ ans dans la musique. Ex-Virgin, EMI, DG de Capitol France. Ex-Vice-Pdt UPFI et Pdt Victoires de la Musique. Désormais aussi en charge de TuneCore depuis le départ de Gleeson.</div>
+      </div>
+      <div class="exec">
+        <div class="exec-name">Darya Pourshasb</div>
+        <div class="exec-role">CMO (depuis déc. 2025)</div>
+        <div class="exec-bg">Ex-Spotify Global Head of Premium Content. Fondatrice d'ampd Method (acquise en déc. 2025). Reporte directement à Ladegaillerie. Profil deep-data marketing.</div>
+      </div>
+      <div class="exec">
+        <div class="exec-name">Nicolas Brugère</div>
+        <div class="exec-role">Partner EQT (administrateur)</div>
+        <div class="exec-bg">Représente EQT au board de Believe. A piloté l'investissement EQT X dans le consortium.</div>
+      </div>
+      <div class="exec">
+        <div class="exec-name">John Doran</div>
+        <div class="exec-role">General Partner TCV (administrateur)</div>
+        <div class="exec-bg">Représente TCV au board. TCV est au capital depuis 2014.</div>
+      </div>
+      <div class="exec">
+        <div class="exec-name">Andrew Fisher</div>
+        <div class="exec-role">Administrateur</div>
+        <div class="exec-bg">Lié à l'Initiateur (consortium). Présent au conseil aux côtés des trois indépendantes (Orla Noonan, Anne-France Laclide-Drouin, Cécile Frot-Coutaz).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK REFERENCE -->
+<div class="panel" id="ref">
+  <div class="ref-grid">
+    <div class="ref-card">
+      <h3>Segments</h3>
+      <ul>
+        <li><strong>Premium Solutions</strong> — €924,2m (94%), revenue-share, labels & artistes établis</li>
+        <li><strong>Automated Solutions</strong> — €64,6m (6%), TuneCore, DIY, abonnement flat fee</li>
+        <li><strong>Central Platform</strong> — coûts non alloués, programme Be Odyssey</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Géographie 2024 (% CA)</h3>
+      <dl>
+        <dt>Europe (hors FR/DE)</dt><dd>33,0%</dd>
+        <dt>Asie/Pacifique/Afrique</dt><dd>24,0%</dd>
+        <dt>France</dt><dd>16,5%</dd>
+        <dt>Americas</dt><dd>15,3%</dd>
+        <dt>Allemagne</dt><dd>11,3%</dd>
+      </dl>
+    </div>
+    <div class="ref-card">
+      <h3>Actionnariat (post-OPR juillet 2025)</h3>
+      <ul>
+        <li><strong>Upbeat BidCo</strong> — 98,67% capital / 97,40% droits de vote</li>
+        <li>Upbeat BidCo détenue ~11% par Ladegaillerie, ~89% par Upbeat MidCo</li>
+        <li>Upbeat MidCo contrôlée par TCV (Luxco XI & XII Beats) + Upbeat TopCo (EQT X EUR + USD)</li>
+        <li>Sortie de cote effective juillet 2025</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Marques du portefeuille</h3>
+      <ul>
+        <li>TuneCore, Nuclear Blast, Naïve, Groove Attack</li>
+        <li>AllPoints, Sentric, Ishtar, Byond, Play Two (25%)</li>
+        <li>Believe Entertainment (Inde), DMC (Turquie), Animal 63</li>
+        <li>Imprints récents : PlayCode (Japon), Krumulo (Indonésie), All Night Long (FR)</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Sponsors PE</h3>
+      <ul>
+        <li><strong>EQT</strong> — fonds EQT X, suédois, ~€269 Md AUM, deux segments : Private Capital + Real Assets. Représentant : Nicolas Brugère.</li>
+        <li><strong>TCV</strong> — investisseur tech US, depuis 1995, $18 Md investis dans 350+ entreprises. Au capital de Believe depuis 2014. Représentant : John Doran.</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Stratégie M&A déclarée</h3>
+      <ul>
+        <li>3 axes : <strong>labels locaux</strong> (CEE, Inde, Turquie, Asie), <strong>édition</strong>, <strong>catalogues</strong></li>
+        <li>2024 : « accentuation des acquisitions de catalogues »</li>
+        <li>Tickets bolt-on, founder-led, small-cap</li>
+        <li>Levier de la Central Platform tech sur cibles non scalées</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Trajectoire 2025</h3>
+      <ul>
+        <li>Croissance organique attendue <strong>>13%</strong></li>
+        <li>Marge EBITDA aj. attendue ~<strong>8%</strong></li>
+        <li>EBITDA aj. en hausse d'au moins <strong>+35%</strong></li>
+        <li>Plans d'automatisation et d'efficacité renforcés</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h3>Comparables sectoriels</h3>
+      <ul>
+        <li><strong>Majors</strong> : Universal Music Group, Sony Music, Warner Music Group</li>
+        <li><strong>Indies tech</strong> : Create Music Group, Kobalt, Reservoir Media</li>
+        <li><strong>Catalogue</strong> : Concord, Hipgnosis, Pophouse, Round Hill</li>
+        <li><strong>Distribution</strong> : Stem, Vydia, ONErpm, IDOL</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- NEWS -->
+<div class="panel" id="news">
+  <p class="news-intro">Actualités des 12 derniers mois — sélection axée sur les sujets pertinents pour un entretien M&A. Sources principales : Music Business Worldwide, Billboard, Variety, Music Week, Tradingsat, Boursorama, Le Journal des OPA, BFM Bourse. Les Echos et Le Monde ont également couvert le retrait de cote en 2024-2025.</p>
+
+  <div class="news-list">
+
+    <div class="news-item">
+      <div class="news-date">Mai 2026</div>
+      <div class="news-content">
+        <span class="news-tag deal">Expansion · US</span>
+        <h3>Believe lance officiellement son business Label & Artist Solutions aux États-Unis</h3>
+        <p>Thomas Maxwell (ex-Directeur du lancement d'IDOL aux US) nommé VP US, LAS. Reporte à Romain Vivien. Mission : signer et développer les partenariats avec des labels indépendants pour pénétrer le plus grand marché de la musique enregistrée. Sujet à creuser : implications M&A pour des bolt-ons US.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Avril 2026</div>
+      <div class="news-content">
+        <span class="news-tag legal">Contentieux · Settlement</span>
+        <h3>UMG et Believe règlent à l'amiable le procès « industrial-scale copyright »</h3>
+        <p>Universal Music, ABKCO et Concord avaient déposé plainte en novembre 2024, demandant $500m. Plainte visait Believe et TuneCore pour distribution de versions sped-up et de morceaux de faux artistes (« Kendrik Laamar », « Arriana Gramde »). Dismissal With Prejudice. Montant du règlement non divulgué. Implication M&A : la conformité catalogue est un sujet fort en diligence.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Avril 2026</div>
+      <div class="news-content">
+        <span class="news-tag product">Tech · IA</span>
+        <h3>Believe et TuneCore bloquent les contenus générés par IA non-licenciés</h3>
+        <p>Déploiement d'une techno de détection IA déclarée « 99% fiable ». Blocage automatique des morceaux issus de plateformes comme Suno (visée par UMG/Sony). En parallèle, Believe signe des accords de licence musique avec ElevenLabs et Udio. Ladegaillerie appelle les DSP à faire de même, parlant de « litigation time bomb ».</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Janvier 2026</div>
+      <div class="news-content">
+        <span class="news-tag exec">Direction · Top management</span>
+        <h3>Bruno Crolot quitte la présidence du LAS</h3>
+        <p>Bruno Crolot, qui avait pris ce poste en juin 2025, quitte Believe. « Path is taking me toward a different challenge ». Romain Vivien reprend le périmètre LAS en sus de son rôle Global Head of Music.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Janvier 2026</div>
+      <div class="news-content">
+        <span class="news-tag exec">Direction · TuneCore</span>
+        <h3>Andreea Gleeson quitte la direction de TuneCore</h3>
+        <p>Après 10 ans chez TuneCore (CEO depuis 2021). Devient Strategic Advisor de Believe. Son rôle ne sera pas remplacé : intégration plus poussée TuneCore-Believe sous la supervision de Romain Vivien (avec Brian Miller, CRO, et Luxi Huang, CTO).</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Janvier 2026</div>
+      <div class="news-content">
+        <span class="news-tag deal">JV · UK</span>
+        <h3>Believe UK et Tileyard Music créent Tenace Records</h3>
+        <p>Joint-venture label menée par Charlie Arme et Michael Harwood. Confirme la stratégie de partenariats label en complément des acquisitions.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Décembre 2025</div>
+      <div class="news-content">
+        <span class="news-tag deal">M&A · Marketing tech</span>
+        <h3>Acquisition d'ampd Method, Darya Pourshasb devient CMO</h3>
+        <p>Plateforme deep-data marketing fondée par Pourshasb (ex-Spotify Global Head of Premium Content). Renforce les capacités internes de marketing data et de catalog services. Pourshasb reporte directement à Ladegaillerie.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Octobre 2025</div>
+      <div class="news-content">
+        <span class="news-tag exec">Direction · Asie</span>
+        <h3>Kazunari Imai nommé Chairman de Believe Japan</h3>
+        <p>Renforcement de la structure asiatique. PlayCode imprint (Japon, hip-hop) en pleine montée en puissance. Spotify annonce un partenariat AI Music avec Sony, UMG, WMG, Merlin et Believe.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Août 2025</div>
+      <div class="news-content">
+        <span class="news-tag deal">Performance · France</span>
+        <h3>Believe distribue le Top 5 des albums en France au S1 2025</h3>
+        <p>Selon les chiffres SNEP, Believe a la plus grosse part de marché du Top 200 français en singles et albums, tous artistes confondus (locaux et internationaux). Numéro 1 : GIMS.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Juillet 2025</div>
+      <div class="news-content">
+        <span class="news-tag deal">Bourse · Squeeze-out</span>
+        <h3>Believe sort officiellement de la cote</h3>
+        <p>Squeeze-out finalisé à €17,20/action. Consortium Upbeat BidCo : 98,67% capital, 97,40% droits de vote. Fin du feuilleton boursier ouvert en février 2024 par l'OPA initiale à €15.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">4 juin 2025</div>
+      <div class="news-content">
+        <span class="news-tag deal">OPA · Relèvement</span>
+        <h3>Le consortium relève l'OPR de €15,30 à €17,20</h3>
+        <p>Sous pression du marché. Cabinet Finexsi rend un avis d'équité. Comité ad hoc et Conseil d'Administration recommandent à l'unanimité l'acceptation. Le titre bondit de 11,2% à €17,12.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Mars 2025</div>
+      <div class="news-content">
+        <span class="news-tag deal">Résultats · FY 2024</span>
+        <h3>Publication des résultats FY 2024 : €988,8m de CA, marge EBITDA 6,8%</h3>
+        <p>+12,3% YoY (+11,5% organique, +13,9% organique ajusté). M&A cash-out de €91m. Cash net €139,8m. Objectif 2025 : +13% organique, marge ~8%, EBITDA aj. en hausse d'au moins +35%.</p>
+      </div>
+    </div>
+
+    <div class="news-item">
+      <div class="news-date">Novembre 2024</div>
+      <div class="news-content">
+        <span class="news-tag legal">Contentieux · Lancement</span>
+        <h3>UMG dépose plainte contre Believe et TuneCore pour $500m</h3>
+        <p>« Industrial-scale copyright infringement ». Allégations de distribution massive de morceaux dérivés (sped-up, remix) et d'usurpation d'identité d'artistes (Kendrick Lamar, Ariana Grande, Justin Bieber). Believe a « strongly refuted » à l'époque. Procès finalement réglé en avril 2026.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="panel" id="quiz">
+  <div id="quizContainer"></div>
+  <div class="nav-buttons" style="margin-top: 24px;">
+    <button class="btn btn-primary" id="resetQuiz">Recommencer le quiz</button>
+  </div>
+</div>
+
+<footer>BELIEVE · MODULE DE RÉVISION · USAGE PERSONNEL</footer>
+
+</div>
+
+<script>
+const cards = [
+  // BIZ
+  { cat: 'biz', front: 'Quels sont les deux segments opérationnels de Believe ?', back: '<strong>Premium Solutions</strong> (€924,2m en 2024, ~94% du CA, revenue-share, labels et artistes établis) et <strong>Automated Solutions</strong> (€64,6m, ~6%, TuneCore, DIY à frais fixes). Plus une <strong>Central Platform</strong> mutualisant les coûts tech non alloués.' },
+  { cat: 'biz', front: 'CA, EBITDA ajusté et marge en 2024 ?', back: 'CA <strong>€988,8m</strong> (+12,3% YoY, +11,5% organique) · EBITDA aj. <strong>€67,1m</strong> · marge <strong>6,8%</strong> (vs 5,7% en 2023). Objectif long terme : <strong>15%</strong>.' },
+  { cat: 'biz', front: 'Qu\'est-ce que le DMS ? Combien en 2024 ?', back: '<strong>Digital Music Sales</strong> = revenus générés par les partenaires digitaux (DSP, social media) avant rétrocession aux artistes/labels. Indicateur non-IFRS. <strong>€1 311,7m</strong> en 2024 (+8,3%).' },
+  { cat: 'biz', front: 'Combien de pays et combien de collaborateurs ?', back: 'Présent dans <strong>50+ pays</strong>, environ <strong>2 000</strong> collaborateurs.' },
+  { cat: 'biz', front: 'Répartition géographique du CA 2024 ?', back: 'Europe hors FR/DE <strong>33%</strong> · APAC/Afrique <strong>24%</strong> · France <strong>16,5%</strong> · Americas <strong>15,3%</strong> · Allemagne <strong>11,3%</strong>.' },
+  { cat: 'biz', front: 'Combien de streams générés en 2024 ?', back: 'Plus de <strong>800 milliards</strong> de streams globalement.' },
+  { cat: 'biz', front: 'Qu\'est-ce que le programme Be Odyssey ?', back: 'Programme lancé en 2024 visant à <strong>optimiser les capacités technologiques de la Central Platform</strong>. Migration vers Google Cloud en cours depuis janv. 2024.' },
+  { cat: 'biz', front: 'Qu\'est-ce que TuneCore Accelerator ?', back: 'Programme marketing flagship lancé en 2024 sur l\'Automated Platform. <strong>450 000+ artistes self-releasing enrôlés</strong>. 1 sur 5 progresse vers un segment supérieur en 12 mois ; royalties médianes ×5.' },
+
+  // HIST
+  { cat: 'hist', front: 'Quand et par qui Believe a-t-elle été fondée ?', back: 'En <strong>2005</strong> à Paris par <strong>Denis Ladegaillerie</strong>, <strong>Arnaud Chiaramonti</strong> et <strong>Nicolas Laclias</strong>.' },
+  { cat: 'hist', front: 'Quand TuneCore a-t-il été acquis ?', back: 'En <strong>2015</strong>. Première grande étape vers le marché US et création de l\'offre DIY (Automated Solutions). Prix non officiel — estimé à environ $40m selon la presse spécialisée.' },
+  { cat: 'hist', front: 'Quand Naïve Records a-t-il été acquis et à quel prix ?', back: 'En <strong>2016</strong> pour <strong>€10m</strong>.' },
+  { cat: 'hist', front: 'À quelle date l\'IPO et à quel prix ?', back: '<strong>10 juin 2021</strong> sur Euronext Paris à <strong>€19,50/action</strong>, <strong>€300m</strong> levés, valorisation initiale ~€1,9 Md. Le titre s\'effondre dès le premier jour à €16,50.' },
+  { cat: 'hist', front: 'Quand Sentric a-t-il été acquis et à quel prix ?', back: '<strong>Mars 2023</strong> auprès d\'<strong>Utopia Music</strong> pour <strong>$51m</strong>. Premier vrai pivot dans l\'édition musicale digitale.' },
+  { cat: 'hist', front: 'Qu\'est-ce que Sentric et où est-elle basée ?', back: 'Plateforme d\'édition musicale tech basée à <strong>Liverpool (UK)</strong>. Partenaire de 70+ sociétés de collecte, opère dans 200+ territoires, ~4m de chansons et 400 000+ songwriters administrés.' },
+  { cat: 'hist', front: 'Quel a été l\'enjeu de Doğan Music Company (DMC) ?', back: 'Acquisition d\'une <strong>participation de 60% en 2020</strong> pour <strong>€18,8m</strong> (Turquie). Rachat des minoritaires en <strong>août 2024</strong> pour passer à 100%, soit 4 ans plus tard.' },
+
+  // ACTIO
+  { cat: 'actio', front: 'Qui détient Believe aujourd\'hui (post-OPR juillet 2025) ?', back: '<strong>Upbeat BidCo</strong>, qui détient <strong>98,67% du capital et 97,40% des droits de vote</strong>. Upbeat BidCo est elle-même détenue ~11% par Ladegaillerie et ~89% par Upbeat MidCo, contrôlée par <strong>EQT X</strong> (EUR + USD) et <strong>TCV</strong> (Luxco XI & XII Beats).' },
+  { cat: 'actio', front: 'Combien Warner Music a-t-il offert pour Believe en 2024 ?', back: '<strong>€17/action</strong> en mars 2024, valorisation implicite ~€1,65 Md. Warner s\'est retiré en avril 2024 après accès à la data room.' },
+  { cat: 'actio', front: 'Quel a été le prix de l\'OPA initiale de février 2024 ?', back: '<strong>€15/action</strong> (annonce 11 février 2024) — prime de 21% sur dernier cours, 43,8% sur 30 jours. Valorisation ~€1,5 Md. En dessous du prix d\'IPO (€19,50).' },
+  { cat: 'actio', front: 'Quel a été le prix final de l\'OPR en 2025 ?', back: 'L\'OPR initiale d\'avril 2025 était à <strong>€15,30</strong>. Le 4 juin 2025, le consortium l\'a relevée à <strong>€17,20</strong> sous pression du marché. C\'est le prix de sortie effectif.' },
+  { cat: 'actio', front: 'Qui sont les administrateurs indépendants au comité ad hoc ?', back: '<strong>Orla Noonan</strong>, <strong>Anne-France Laclide-Drouin</strong> et <strong>Cécile Frot-Coutaz</strong>. Les autres administrateurs (Ladegaillerie, Andrew Fisher, John Doran) sont liés à l\'Initiateur.' },
+  { cat: 'actio', front: 'Quels actionnaires historiques ont vendu en 2024 ?', back: '<strong>TCV Luxco BD</strong> (41,14% du capital), <strong>Ventech</strong> (12,03%), <strong>XAnge</strong> (6,29%). Soit 59,46% des historiques. Ladegaillerie a apporté 11,17% au consortium et cédé 1,29%.' },
+  { cat: 'actio', front: 'Pourquoi Believe est-elle sortie de la cote ?', back: 'Performance opérationnelle non reflétée dans le cours selon Ladegaillerie. Le titre n\'a jamais retrouvé son prix d\'IPO de €19,50 (effondrement dès J1). La sortie permet de poursuivre le build-up sans pression trimestrielle, avec EQT et TCV.' },
+
+  // M&A
+  { cat: 'ma', front: 'Quel a été le cash-out M&A en 2024 ?', back: 'Environ <strong>€91m</strong> sur €139,8m de trésorerie nette à fin décembre 2024.' },
+  { cat: 'ma', front: 'Quels deals ont été faits en 2024 ?', back: 'DMC à 100% (rachat minoritaires) · Global Records (25%) · All Night Long (avec Kidding Aside) · Plusieurs catalogues non détaillés · Lancements organiques PlayCode (Japon) et Krumulo (Indonésie).' },
+  { cat: 'ma', front: 'Qu\'est-ce que Global Records ?', back: 'Label dance music indépendant basé en <strong>Roumanie</strong>, leader en Europe centrale et orientale. <strong>25%</strong> acquis en juillet 2024. 6 Md+ de streams en 2023, 20 Md+ sur le catalogue global. Objectif : leader global en dance music.' },
+  { cat: 'ma', front: 'Quelle est la dernière acquisition connue ?', back: '<strong>ampd Method</strong>, plateforme deep-data marketing, en <strong>décembre 2025</strong>. Sa fondatrice Darya Pourshasb (ex-Spotify) devient <strong>CMO</strong> de Believe.' },
+  { cat: 'ma', front: 'Quels sont les 3 axes M&A déclarés par Believe ?', back: '(i) <strong>Labels locaux</strong> dans des marchés en digitalisation (CEE, Inde, Turquie, Asie), (ii) <strong>Édition musicale</strong> (Sentric comme pivot), (iii) <strong>Catalogues</strong> (focus accentué en 2024).' },
+  { cat: 'ma', front: 'Pourquoi Believe préfère-t-elle souvent les minoritaires ?', back: 'Permet d\'engager une cible avec de bons fondamentaux sans engager tout le cash. Exemples : Global Records (25%), Tôt ou Tard (49%), Lili Louise (49%), 6&7 (49%), Play Two (25%). Le modèle DMC (60% puis 100%) montre une logique de progression.' },
+  { cat: 'ma', front: 'Qu\'est-ce que Play Two ?', back: 'Premier label de musique indépendant en France, filiale du Groupe TF1. Believe y détient une <strong>participation de 25%</strong> depuis 2021.' },
+
+  // STRAT
+  { cat: 'strat', front: 'Quelle est la mission stratégique de Believe ?', back: 'Accompagner artistes et labels indépendants à chaque étape de leur développement avec des solutions digitales, en levier d\'une plateforme tech globale + d\'une expertise digitale locale dans 50+ pays.' },
+  { cat: 'strat', front: 'Comment Believe se positionne face aux 3 majors ?', back: 'Comme <strong>l\'alternative tech-first et locale</strong> aux majors (Universal, Sony, Warner). Forte sur les marchés que les majors sous-servent : Inde, Turquie, CEE, Asie du Sud-Est. Modèle revenue-share + DIY plutôt que avances massives + propriété catalogue.' },
+  { cat: 'strat', front: 'Quels sont les objectifs financiers 2025 ?', back: 'Croissance organique <strong>>13%</strong>, marge EBITDA aj. ~<strong>8%</strong>, EBITDA aj. en hausse d\'au moins <strong>+35%</strong>. Trajectoire long terme vers 15% de marge.' },
+  { cat: 'strat', front: 'Quels sont les facteurs de croissance attendus pour 2025 ?', back: 'Croissance principalement par <strong>volume</strong> (résilience du streaming payant, base de comparaison plus favorable pour le streaming financé par publicité) et par <strong>gains de parts de marché</strong>. Pas de hausses de prix attendues des grosses DSP.' },
+  { cat: 'strat', front: 'Quels sont les risques structurels du secteur ?', back: 'Ralentissement du streaming financé par publicité (Asie notamment), absence de hausses de prix des DSP en 2024-25, fraude au streaming, IA générative non-licenciée, piraterie, risque réglementaire.' },
+  { cat: 'strat', front: 'Quelles sont les zones de croissance prioritaires ?', back: 'Greater China (top management local renforcé), Japon (PlayCode + Imai Chairman), Indonésie (Krumulo), Inde (catalogues type White Hill), Latam (Mexique, Brésil), CEE (Global Records), <strong>US (lancement LAS en mai 2026)</strong>.' },
+  { cat: 'strat', front: 'Quel est le « middle-first thinking » de Ladegaillerie ?', back: '70% des revenus de l\'industrie viennent d\'artistes hors Top 200. Believe construit une philosophie business autour de cette « middle class » d\'artistes — outils, deals et stratégies différents de l\'économie superstar des majors.' },
+
+  // TEAM
+  { cat: 'team', front: 'Qui est Denis Ladegaillerie ?', back: '<strong>Co-fondateur (2005) et CEO</strong>. Avocat d\'affaires (Shearman & Sterling NY 1998-2000), puis Vivendi Paris/NY (2000-2004) où il a dirigé la stratégie/finance des activités numériques de Vivendi Universal.' },
+  { cat: 'team', front: 'Qui est Arnaud Chiaramonti ?', back: 'Co-fondateur. Ancien <strong>directeur marketing Sony Music France</strong>. N\'est plus opérationnel chez Believe (à son compte). Marié à Catherine Barba.' },
+  { cat: 'team', front: 'Qui est Nicolas Laclias ?', back: 'Co-fondateur, A&R Believe Digital. Diplômé en droit (Université Nice). Ancien agent immobilier passionné de musique. Profil discret.' },
+  { cat: 'team', front: 'Qui est Xavier Dumont ?', back: '<strong>DG adjoint Finance et Stratégie</strong>. Diplômé HEC 1992. Ex-Fnac, Oxybul, Pixmania. Chez Believe depuis 2016. Bras droit financier de Ladegaillerie.' },
+  { cat: 'team', front: 'Qui est Romain Vivien ?', back: '<strong>Global Head of Music et Pdt Europe</strong>. 30+ ans dans la musique : ex-Virgin, EMI, DG Capitol France. Ex-Vice-Pdt UPFI, ex-Pdt Victoires de la Musique. Reprend aussi TuneCore et le LAS depuis janv. 2026.' },
+  { cat: 'team', front: 'Quelle est la structure de l\'équipe M&A connue ?', back: '<strong>M&A Director</strong> (à confirmer nominativement) · M&A Project Manager / Manager · le poste de <strong>Senior M&A Manager</strong> est celui pour lequel tu candidates. Environnement small-cap, hands-on, « financial archaeology ».' },
+  { cat: 'team', front: 'Qui représente EQT et TCV au board ?', back: '<strong>Nicolas Brugère</strong> (Partner) pour EQT, <strong>John Doran</strong> (General Partner) pour TCV. Plus <strong>Andrew Fisher</strong>, lié à l\'Initiateur. Et 3 administratrices indépendantes (Noonan, Laclide-Drouin, Frot-Coutaz).' },
+
+  // NEWS
+  { cat: 'news', front: 'Que s\'est-il passé entre UMG et Believe en novembre 2024 ?', back: 'UMG, ABKCO et Concord déposent plainte pour <strong>$500m</strong> contre Believe et TuneCore : « industrial-scale copyright infringement » via des morceaux dérivés (sped-up, remix) et de faux artistes (« Kendrik Laamar », « Arriana Gramde »). Believe a alors « strongly refuted ».' },
+  { cat: 'news', front: 'Comment s\'est terminé le procès UMG ?', back: 'En <strong>avril 2026</strong>, accord transactionnel confidentiel. <strong>Dismissal With Prejudice</strong>. Montant non divulgué.' },
+  { cat: 'news', front: 'Quelle est la position de Believe sur l\'IA générative musicale ?', back: 'Bloque automatiquement (depuis avril 2026) les morceaux issus de plateformes IA non-licenciées comme <strong>Suno</strong>. Détection IA déclarée 99% fiable. En parallèle, Believe a signé des accords de licence avec <strong>ElevenLabs</strong> et <strong>Udio</strong>. Ladegaillerie : « marginal revenue opportunity, marginal threat » sur l\'IA.' },
+  { cat: 'news', front: 'Qui a quitté la direction au début 2026 ?', back: '<strong>Andreea Gleeson</strong> a quitté la direction de TuneCore (Strategic Advisor à Believe). <strong>Bruno Crolot</strong> a quitté la présidence du LAS qu\'il occupait depuis juin 2025. Les deux périmètres sont repris par Romain Vivien.' },
+  { cat: 'news', front: 'Quelle est la dernière annonce stratégique en 2026 ?', back: '<strong>Mai 2026</strong> : lancement officiel du business <strong>Label & Artist Solutions aux États-Unis</strong>. Thomas Maxwell (ex-IDOL US) nommé VP US LAS, sous la responsabilité de Romain Vivien.' },
+  { cat: 'news', front: 'Que sait-on de la JV Tenace Records ?', back: 'Joint-venture lancée en <strong>janvier 2026</strong> entre Believe UK et Tileyard Music. Pilotée par Charlie Arme et Michael Harwood. Confirme la stratégie de partenariats label en complément des acquisitions.' }
+];
+
+let currentCards = [...cards];
+let cardIdx = 0;
+let activeCat = 'all';
+const catNames = { biz: 'Activité', hist: 'Histoire', actio: 'Actionnariat', ma: 'M&A', strat: 'Stratégie', team: 'Équipe', news: 'Actualités' };
+
+function renderCard() {
+  const c = currentCards[cardIdx];
+  if (!c) return;
+  document.getElementById('cardCat').textContent = catNames[c.cat];
+  document.getElementById('cardFront').textContent = c.front;
+  document.getElementById('cardBack').innerHTML = c.back;
+  document.getElementById('flashcard').classList.remove('revealed');
+  document.getElementById('progress').textContent = `${String(cardIdx + 1).padStart(2, '0')} / ${String(currentCards.length).padStart(2, '0')}`;
+}
+
+function filterCards(cat) {
+  activeCat = cat;
+  currentCards = cat === 'all' ? [...cards] : cards.filter(c => c.cat === cat);
+  cardIdx = 0;
+  renderCard();
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+document.getElementById('flashcard').addEventListener('click', () => {
+  const fc = document.getElementById('flashcard');
+  if (fc.classList.contains('revealed')) {
+    cardIdx = (cardIdx + 1) % currentCards.length;
+    renderCard();
+  } else {
+    fc.classList.add('revealed');
+  }
+});
+document.getElementById('nextBtn').addEventListener('click', () => { cardIdx = (cardIdx + 1) % currentCards.length; renderCard(); });
+document.getElementById('prevBtn').addEventListener('click', () => { cardIdx = (cardIdx - 1 + currentCards.length) % currentCards.length; renderCard(); });
+document.getElementById('shuffleBtn').addEventListener('click', () => { currentCards = shuffle(currentCards); cardIdx = 0; renderCard(); });
+
+document.querySelectorAll('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    filterCards(p.dataset.cat);
+  });
+});
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab).classList.add('active');
+  });
+});
+
+const quizQuestions = [
+  {
+    q: "À quel prix par action Believe a-t-elle été introduite en bourse en juin 2021 ?",
+    options: ["€15,00", "€17,00", "€19,50", "€22,00"],
+    correct: 2,
+    explain: "L'IPO a eu lieu le 10 juin 2021 à €19,50/action, soit €300m levés. Le titre s'est effondré dès le premier jour à €16,50 et n'a jamais retrouvé son prix d'IPO."
+  },
+  {
+    q: "Quel a été le prix final de sortie de cote en 2025 ?",
+    options: ["€15,00", "€15,30", "€17,20", "€19,50"],
+    correct: 2,
+    explain: "OPR initialement à €15,30 en avril 2025, puis relevée à €17,20 le 4 juin 2025 sous pression du marché. Squeeze-out finalisé en juillet 2025 à €17,20."
+  },
+  {
+    q: "Quel pourcentage de capital Upbeat BidCo détient-elle après le squeeze-out de juillet 2025 ?",
+    options: ["71,92%", "96,02%", "96,65%", "98,67%"],
+    correct: 3,
+    explain: "Post-OPR/squeeze-out de juillet 2025 : 98,67% du capital, 97,40% des droits de vote. (96,02% post-OPA initiale juin 2024, 96,65% au moment de l'OPR avril 2025.)"
+  },
+  {
+    q: "Quelle est la marge EBITDA ajustée 2024 et l'objectif long terme ?",
+    options: ["5,7% / 12%", "6,8% / 15%", "8,0% / 12%", "10% / 15%"],
+    correct: 1,
+    explain: "Marge 2024 : 6,8% (vs 5,7% en 2023). Objectif long terme déclaré : 15%. Trajectoire 2025 attendue : ~8%."
+  },
+  {
+    q: "Qu'est-ce que Sentric et combien Believe l'a-t-elle payée ?",
+    options: ["Label métal allemand — €18,8m", "Plateforme d'édition tech UK — $51m", "Catalogue Punjabi — montant non divulgué", "Label dance roumain — 25% du capital"],
+    correct: 1,
+    explain: "Sentric est une plateforme tech d'édition musicale basée à Liverpool, acquise auprès d'Utopia Music en mars 2023 pour $51m. Premier pivot vers l'édition pour Believe."
+  },
+  {
+    q: "Depuis quelle année TCV est-elle au capital de Believe ?",
+    options: ["2008", "2014", "2018", "2021"],
+    correct: 1,
+    explain: "TCV est au capital depuis 2014 (avant l'IPO). C'est l'actionnaire historique de référence avec Ventech et XAnge. Elle est restée présente dans le consortium qui a sorti Believe de la cote en 2024."
+  },
+  {
+    q: "Quel pourcentage Believe détient-elle dans Global Records ?",
+    options: ["25%", "49%", "60%", "100%"],
+    correct: 0,
+    explain: "Acquisition d'une participation minoritaire de 25% en juillet 2024 dans le label dance roumain Global Records, leader en Europe centrale et orientale."
+  },
+  {
+    q: "Quelle marque représente le segment Automated Solutions ?",
+    options: ["Nuclear Blast", "Naïve", "TuneCore", "Sentric"],
+    correct: 2,
+    explain: "TuneCore est le distributeur DIY au cœur du segment Automated Solutions. Modèle abonnement à frais fixes pour artistes auto-produits, vs revenue-share pour Premium Solutions."
+  },
+  {
+    q: "Quelle est la part du CA 2024 de l'Asie/Pacifique/Afrique ?",
+    options: ["15%", "24%", "33%", "11%"],
+    correct: 1,
+    explain: "APAC/Afrique = 24% du CA 2024 (~€237m). Forte présence en Inde, Turquie, Greater China, Japon. Croissance modeste en 2024 (+3,5%) à cause de la faiblesse du streaming financé par publicité."
+  },
+  {
+    q: "Quelle a été la dernière acquisition annoncée fin 2025 ?",
+    options: ["White Hill Music", "Global Records", "ampd Method", "Doğan Music"],
+    correct: 2,
+    explain: "ampd Method (décembre 2025) — plateforme deep-data marketing fondée par Darya Pourshasb (ex-Spotify), qui devient CMO de Believe."
+  },
+  {
+    q: "Quel a été le montant demandé par UMG dans son procès contre Believe ?",
+    options: ["$50m", "$100m", "$500m", "$1 Md"],
+    correct: 2,
+    explain: "UMG, ABKCO et Concord ont déposé plainte en novembre 2024 pour $500m de dommages alléguant un « industrial-scale copyright infringement ». Le procès a été réglé à l'amiable en avril 2026 (montant confidentiel)."
+  },
+  {
+    q: "Qui est l'ancien employeur de Denis Ladegaillerie avant de fonder Believe ?",
+    options: ["Sony Music France", "Vivendi Universal (digital)", "Universal Music", "EMI"],
+    correct: 1,
+    explain: "Denis Ladegaillerie a été Directeur Stratégie et Finance des activités numériques de Vivendi Universal à New York jusqu'en 2004 (eMusic, MP3.com, Moviso, Rollingstone.com). Avant cela, il était avocat d'affaires chez Shearman & Sterling NY."
+  },
+  {
+    q: "Quel(s) co-fondateur(s) sont encore opérationnels chez Believe en 2026 ?",
+    options: ["Les trois", "Ladegaillerie et Chiaramonti", "Ladegaillerie et Laclias", "Seul Ladegaillerie"],
+    correct: 2,
+    explain: "Denis Ladegaillerie reste CEO. Nicolas Laclias reste associé à Believe Digital comme A&R. Arnaud Chiaramonti n'est plus opérationnel (à son compte sur LinkedIn)."
+  }
+];
+
+function renderQuiz() {
+  const c = document.getElementById('quizContainer');
+  c.innerHTML = '';
+  let answered = 0;
+  let correct = 0;
+
+  quizQuestions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'quiz-card';
+    card.innerHTML = `
+      <div class="quiz-num">QUESTION ${String(i + 1).padStart(2, '0')} / ${String(quizQuestions.length).padStart(2, '0')}</div>
+      <div class="quiz-q">${q.q}</div>
+      <div class="quiz-opts" id="opts-${i}"></div>
+      <div class="quiz-explain" id="explain-${i}">${q.explain}</div>
+    `;
+    c.appendChild(card);
+    const optsDiv = card.querySelector(`#opts-${i}`);
+    q.options.forEach((opt, j) => {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const all = optsDiv.querySelectorAll('.quiz-opt');
+        all.forEach((b, k) => {
+          b.disabled = true;
+          if (k === q.correct) b.classList.add('correct');
+          else if (k === j) b.classList.add('wrong');
+        });
+        document.getElementById(`explain-${i}`).classList.add('show');
+        answered++;
+        if (j === q.correct) correct++;
+        if (answered === quizQuestions.length) showScore(correct);
+      });
+      optsDiv.appendChild(btn);
+    });
+  });
+}
+
+function showScore(correct) {
+  const c = document.getElementById('quizContainer');
+  const pct = Math.round((correct / quizQuestions.length) * 100);
+  let comment = '';
+  if (pct === 100) comment = 'Parfait. Tu peux y aller sereinement.';
+  else if (pct >= 80) comment = 'Très solide. Revois les 1-2 questions ratées en flashcards.';
+  else if (pct >= 60) comment = 'Correct, mais reprends les flashcards des thèmes faibles avant l\'entretien.';
+  else comment = 'Encore du travail. Refais une session de flashcards par catégorie.';
+
+  const div = document.createElement('div');
+  div.className = 'quiz-score';
+  div.innerHTML = `
+    <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 16px;">Résultat</div>
+    <div class="quiz-score-num">${correct}/${quizQuestions.length}</div>
+    <div style="font-family: var(--serif); font-style: italic; color: var(--text-dim); margin-top: 12px; font-size: 1.05rem;">${comment}</div>
+  `;
+  c.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+document.getElementById('resetQuiz').addEventListener('click', renderQuiz);
+
+renderCard();
+renderQuiz();
+</script>
+</body>
+</html>
